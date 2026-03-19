@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inflation, Bonds & Yields — Interactive Explainer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f9f8f5;
+    color: #1a1a18;
+    padding: 2rem 1.5rem;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  h2 { font-size: 18px; font-weight: 600; margin-bottom: 0.4rem; }
+  .subtitle { font-size: 14px; color: #6b6b68; margin-bottom: 1.75rem; line-height: 1.5; }
+  .slider-row { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+  .slider-row label { font-size: 13px; color: #6b6b68; white-space: nowrap; }
+  .slider-row input[type=range] { flex: 1; accent-color: #E24B4A; height: 4px; cursor: pointer; }
+  .slider-row .val { font-size: 15px; font-weight: 600; min-width: 38px; text-align: right; color: #E24B4A; }
+  .chain { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+  .metric-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid #e0ddd4;
+    padding: 1rem;
+    text-align: center;
+  }
+  .metric-label { font-size: 11px; color: #9e9c95; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
+  .metric-val { font-size: 24px; font-weight: 600; transition: color 0.4s; }
+  .metric-sub { font-size: 11px; color: #9e9c95; margin-top: 5px; }
+  .bar-wrap { height: 6px; background: #ede9df; border-radius: 3px; margin: 10px 0 4px; overflow: hidden; }
+  .bar { height: 6px; border-radius: 3px; transition: width 0.4s ease, background 0.4s ease; }
+  .arrow-col { text-align: center; }
+  .chain-arrow { font-size: 20px; color: #c5c3bb; line-height: 1; display: block; margin-bottom: 4px; }
+  .arrow-desc { font-size: 11px; color: #9e9c95; line-height: 1.5; }
+  .note {
+    background: #fff;
+    border-radius: 12px;
+    border: 0.5px solid #e0ddd4;
+    padding: 1rem 1.25rem;
+    font-size: 13px;
+    color: #4a4a48;
+    line-height: 1.7;
+    border-left: 3px solid #e0ddd4;
+    transition: border-color 0.4s;
+  }
+  .note strong { color: #1a1a18; }
+  .footer { margin-top: 1.5rem; font-size: 11px; color: #b0aea6; text-align: center; }
+</style>
+</head>
+<body>
+
+<h2>Inflation, Bond Prices & Yields</h2>
+<p class="subtitle">Drag the slider to see how inflation ripples through bond markets. Bond face value: ₹1,000 · Coupon: ₹50/yr (5%) · Maturity: 10 years</p>
+
+<div class="slider-row">
+  <label>Inflation rate</label>
+  <input type="range" min="1" max="15" value="3" id="inf-slider">
+  <span class="val" id="inf-val">3%</span>
+</div>
+
+<div class="chain">
+  <div class="metric-card">
+    <div class="metric-label">Inflation</div>
+    <div class="metric-val" id="c-inf" style="color:#E24B4A;">3%</div>
+    <div class="bar-wrap"><div class="bar" id="b-inf" style="background:#F09595;width:20%"></div></div>
+    <div class="metric-sub">Erodes purchasing power</div>
+  </div>
+
+  <div class="arrow-col">
+    <span class="chain-arrow">→</span>
+    <span class="arrow-desc">investors<br>demand<br>more</span>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-label">Yield demanded</div>
+    <div class="metric-val" id="c-yield" style="color:#BA7517;">5%</div>
+    <div class="bar-wrap"><div class="bar" id="b-yield" style="background:#FAC775;width:33%"></div></div>
+    <div class="metric-sub">New bond must offer this</div>
+  </div>
+
+  <div class="arrow-col">
+    <span class="chain-arrow">→</span>
+    <span class="arrow-desc">old bonds<br>look<br>worse</span>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-label">Old bond price</div>
+    <div class="metric-val" id="c-price" style="color:#3B6D11;">₹960</div>
+    <div class="bar-wrap"><div class="bar" id="b-price" style="background:#C0DD97;width:96%"></div></div>
+    <div class="metric-sub">Falls to match new yield</div>
+  </div>
+</div>
+
+<div class="note" id="explanation">
+  <strong>Low inflation (3%)</strong> — Investors are okay with a modest yield. Your old bond offering 5% is attractive. People pay close to face value for it, so price stays high.
+</div>
+
+<p class="footer">Price calculated using standard bond pricing formula (10yr, ₹50 annual coupon, ₹1000 face)</p>
+
+<script>
+const slider = document.getElementById('inf-slider');
+const infVal = document.getElementById('inf-val');
+const cInf = document.getElementById('c-inf');
+const cYield = document.getElementById('c-yield');
+const cPrice = document.getElementById('c-price');
+const bInf = document.getElementById('b-inf');
+const bYield = document.getElementById('b-yield');
+const bPrice = document.getElementById('b-price');
+const explanation = document.getElementById('explanation');
+const note = document.getElementById('explanation');
+
+function update() {
+  const inf = parseInt(slider.value);
+  const yieldDemanded = (inf + 2 + Math.pow(inf / 8, 1.5) * 2).toFixed(1);
+  const r = parseFloat(yieldDemanded) / 100;
+  const n = 10;
+  const coupon = 50;
+  const price = Math.round(coupon * (1 - Math.pow(1 + r, -n)) / r + 1000 * Math.pow(1 + r, -n));
+
+  infVal.textContent = inf + '%';
+  cInf.textContent = inf + '%';
+  cYield.textContent = yieldDemanded + '%';
+  cPrice.textContent = '₹' + price.toLocaleString();
+
+  bInf.style.width = (inf / 15 * 100) + '%';
+  bYield.style.width = (parseFloat(yieldDemanded) / 20 * 100) + '%';
+  bPrice.style.width = Math.min(price / 1000 * 100, 100) + '%';
+
+  if (price >= 950) {
+    cPrice.style.color = '#3B6D11';
+    bPrice.style.background = '#C0DD97';
+    note.style.borderLeftColor = '#C0DD97';
+  } else if (price >= 800) {
+    cPrice.style.color = '#BA7517';
+    bPrice.style.background = '#FAC775';
+    note.style.borderLeftColor = '#FAC775';
+  } else {
+    cPrice.style.color = '#E24B4A';
+    bPrice.style.background = '#F09595';
+    note.style.borderLeftColor = '#F09595';
+  }
+
+  let text = '';
+  if (inf <= 4) {
+    text = `<strong>Low inflation (${inf}%)</strong> — Investors are okay with a modest yield. Your old bond offering 5% is attractive. People pay close to face value for it, so price stays high.`;
+  } else if (inf <= 8) {
+    text = `<strong>Moderate inflation (${inf}%)</strong> — Investors now need ${yieldDemanded}% to compensate for rising prices. Your old 5% bond looks underwhelming, so its price drops to ₹${price.toLocaleString()} — just enough that the fixed ₹50 coupon equals ${yieldDemanded}% of the new lower price.`;
+  } else {
+    text = `<strong>High inflation (${inf}%)</strong> — Investors demand ${yieldDemanded}% to even consider bonds. Your old 5%-coupon bond crashes to ₹${price.toLocaleString()}. The ₹50 fixed coupon now represents a much higher yield on that lower price — that's the only way it stays competitive.`;
+  }
+  explanation.innerHTML = text;
+}
+
+slider.addEventListener('input', update);
+update();
+</script>
+</body>
+</html>
